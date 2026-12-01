@@ -1,0 +1,22 @@
+{
+  "name": "awesome-geo-papers",
+  "version": "1.0.0",
+  "description": "Curated, machine-verified research tracker for Generative Engine Optimization (GEO) and AI Market Simulation / Synthetic User Calibration.",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "render": "node scripts/render.mjs --write",
+    "validate": "node scripts/validate.mjs",
+    "verify-live": "node scripts/verify-live.mjs",
+    "test": "node scripts/validate.mjs && node --test test/*.test.js"
+  },
+  "author": "FANGXI (深圳市方曦智能科技有限公司) <vinsonwrs@gmail.com> (https://fangxi.tech/)",
+  "license": "MIT",
+  "homepage": "https://fangxi.tech/research/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fangxi-tech/awesome-geo-papers.git"
+  }
+}

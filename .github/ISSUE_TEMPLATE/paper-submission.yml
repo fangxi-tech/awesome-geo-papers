@@ -1,0 +1,46 @@
+name: Suggest a Research Paper
+description: Propose an empirical GEO or AI Market Simulation paper for inclusion in data/papers.json.
+title: '[Paper] '
+labels: ['paper-submission']
+body:
+  - type: input
+    id: title
+    attributes:
+      label: Exact Paper Title
+      placeholder: 'GEO: Generative Engine Optimization'
+    validations:
+      required: true
+  - type: dropdown
+    id: track
+    attributes:
+      label: Primary Research Track
+      options:
+        - geo-measurement
+        - geo-intervention
+        - market-simulation
+        - synthetic-user-calibration
+    validations:
+      required: true
+  - type: dropdown
+    id: status
+    attributes:
+      label: Publication Status
+      options:
+        - peer-reviewed
+        - preprint
+    validations:
+      required: true
+  - type: input
+    id: identifiers
+    attributes:
+      label: DOI and/or Versionless arXiv ID
+      placeholder: 'DOI: 10.1145/... | arXiv: 2311.09735'
+    validations:
+      required: true
+  - type: textarea
+    id: limitation
+    attributes:
+      label: Concrete Empirical Limitation / Boundary
+      description: Name at least one untested population, platform, condition, or outcome.
+    validations:
+      required: true

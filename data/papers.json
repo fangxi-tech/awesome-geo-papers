@@ -1,0 +1,391 @@
+[
+  {
+    "id": "liu-2023-verifiability",
+    "track": "geo-measurement",
+    "status": "peer-reviewed",
+    "title": "Evaluating Verifiability in Generative Search Engines",
+    "authors": [
+      "Nelson F. Liu",
+      "Tianyi Zhang",
+      "Percy Liang"
+    ],
+    "year": 2023,
+    "venue": "Findings of EMNLP 2023",
+    "doi": "10.18653/v1/2023.findings-emnlp.467",
+    "arxiv": "2304.09848",
+    "verified_on": "2026-12-01",
+    "limitation": {
+      "en": "Audited four early 2023 English generative search engines (Bing Chat, NeevaAI, Perplexity.ai, YouChat); does not measure Chinese platforms or post-2024 multi-step agentic search pipelines.",
+      "zh": "仅评测 2023 年初的 4 个英文生成式搜索系统（Bing Chat、NeevaAI、Perplexity.ai、YouChat），未覆盖中文平台及 2024 年后的多步 Agent 检索架构。"
+    }
+  },
+  {
+    "id": "gao-2023-alce",
+    "track": "geo-measurement",
+    "status": "peer-reviewed",
+    "title": "Enabling Large Language Models to Generate Text with Citations",
+    "authors": [
+      "Tianyu Gao",
+      "Howard Yen",
+      "Jiatong Yu",
+      "Danqi Chen"
+    ],
+    "year": 2023,
+    "venue": "EMNLP 2023",
+    "doi": "10.18653/v1/2023.emnlp-main.398",
+    "arxiv": "2305.14627",
+    "verified_on": "2026-12-01",
+    "limitation": {
+      "en": "Evaluates citation recall and precision over fixed English QA corpora (ASQA, QAMPARI, ELI5) with controlled passages rather than live commercial web retrieval and product selection queries.",
+      "zh": "基于固定英文问答语料（ASQA、QAMPARI、ELI5）和受控候选段落评测引用准确度，未覆盖真实联网商业搜索与商品选型提问。"
+    }
+  },
+  {
+    "id": "abolghasemi-2025-attribution-bias",
+    "track": "geo-measurement",
+    "status": "peer-reviewed",
+    "title": "Evaluation of Attribution Bias in Generator-Aware Retrieval-Augmented Large Language Models",
+    "authors": [
+      "Amin Abolghasemi",
+      "Leif Azzopardi",
+      "Seyyed Hadi Hashemi",
+      "Maarten de Rijke",
+      "Suzan Verberne"
+    ],
+    "year": 2025,
+    "venue": "Findings of ACL 2025",
+    "doi": "10.18653/v1/2025.findings-acl.1087",
+    "arxiv": "2410.12380",
+    "verified_on": "2026-12-01",
+    "limitation": {
+      "en": "Measures generator attribution sensitivity to synthetic source markers in controlled RAG setups; does not test longitudinal drift in live commercial answer engines.",
+      "zh": "在受控 RAG 实验下衡量生成器对来源标记的归因偏差，尚未验证商业线上回答引擎中的长期动态漂移。"
+    }
+  },
+  {
+    "id": "chen-2025-dominate-ai-search",
+    "track": "geo-measurement",
+    "status": "preprint",
+    "title": "Generative Engine Optimization: How to Dominate AI Search",
+    "authors": [
+      "Mahe Chen",
+      "Xiaoxuan Wang",
+      "Kaiwen Chen",
+      "Nick Koudas"
+    ],
+    "year": 2025,
+    "venue": "arXiv preprint",
+    "doi": null,
+    "arxiv": "2509.08919",
+    "verified_on": "2026-12-01",
+    "limitation": {
+      "en": "Observational cross-engine audit showing earned-media and domain-authority skews across sampled English queries; does not establish causal uplift from controlled website edits over time.",
+      "zh": "以英文采样观测为主，揭示了 AI 搜索对第三方媒体与高权域名的偏好，尚未通过对照改动实验确立长期因果增益。"
+    }
+  },
+  {
+    "id": "kerche-2026-latin-america-search",
+    "track": "geo-measurement",
+    "status": "preprint",
+    "title": "Web search in Latin America: language models use less local and diverse news than search engines",
+    "authors": [
+      "Francisco W. Kerche",
+      "Franziska Sofia Hafner",
+      "Felix M. Simon",
+      "Luc Rocher"
+    ],
+    "year": 2026,
+    "venue": "arXiv preprint",
+    "doi": null,
+    "arxiv": "2611.25955",
+    "verified_on": "2026-12-01",
+    "limitation": {
+      "en": "Examines regional news queries across Latin America; source-diversity gaps in commercial product, B2B procurement, or East Asian markets are outside the measured scope.",
+      "zh": "聚焦拉美地区新闻时事检索的信源集中度差异，商业商品推荐、B2B 采购及东亚语种市场不在该研究实测范围内。"
+    }
+  },
+  {
+    "id": "aggarwal-2024-geo",
+    "track": "geo-intervention",
+    "status": "peer-reviewed",
+    "title": "GEO: Generative Engine Optimization",
+    "authors": [
+      "Pranjal Aggarwal",
+      "Vishvak Murahari",
+      "Tanmay Rajpurohit",
+      "Ashwin Kalyan",
+      "Karthik Narasimhan",
+      "Ameet Deshpande"
+    ],
+    "year": 2024,
+    "venue": "KDD 2024",
+    "doi": "10.1145/3637528.3671900",
+    "arxiv": "2311.09735",
+    "verified_on": "2026-12-01",
+    "limitation": {
+      "en": "Evaluates single-document text interventions on already-retrieved passages in GEO-bench; does not model multi-competitor game-theoretic adaptation or initial web crawl/index discovery.",
+      "zh": "主要在 GEO-bench 已召回文档集合内测试单页改写干预，未建模多竞品同时博弈及站点冷启动抓取收录环节。"
+    }
+  },
+  {
+    "id": "tian-2026-repairing-citation-failures",
+    "track": "geo-intervention",
+    "status": "peer-reviewed",
+    "title": "Diagnosing and Repairing Citation Failures in Generative Engine Optimization",
+    "authors": [
+      "Zhihua Tian",
+      "Yuhan Chen",
+      "Yao Tang",
+      "Jian Liu",
+      "Ruoxi Jia"
+    ],
+    "year": 2026,
+    "venue": "NeurIPS 2026",
+    "doi": null,
+    "arxiv": "2603.09296",
+    "verified_on": "2026-12-01",
+    "limitation": {
+      "en": "Tests diagnostic citation-failure repair against benchmark generative pipelines; real-world click-through and conversion outcomes on commercial domains are not directly measured.",
+      "zh": "在基准生成式流水线上验证引用失效诊断与修复效果，未直接测量真实商业官网的下游点击与询盘转化。"
+    }
+  },
+  {
+    "id": "nimase-2026-geo-bench-manipulation",
+    "track": "geo-intervention",
+    "status": "preprint",
+    "title": "GEO-Bench: Benchmarking Ranking Manipulation in Generative Engine Optimization",
+    "authors": [
+      "Ojas Nimase",
+      "Zhe Chen",
+      "Yue Zhao",
+      "Xiyang Hu"
+    ],
+    "year": 2026,
+    "venue": "arXiv preprint",
+    "doi": null,
+    "arxiv": "2605.29107",
+    "verified_on": "2026-12-01",
+    "limitation": {
+      "en": "Evaluates ranking-manipulation strength and detectability in offline benchmark suites; live production anti-spam defenses and policy penalties in commercial engines are untested.",
+      "zh": "在离线评测基准中对比排序操纵力度与可检测性，未覆盖商业平台线上实时反作弊拦截与降权惩罚机制。"
+    }
+  },
+  {
+    "id": "yu-2026-agent2ucb-geo",
+    "track": "geo-intervention",
+    "status": "preprint",
+    "title": "Agent2UCB: Agentic System for Generative Engine Optimization",
+    "authors": [
+      "Sheldon Yu",
+      "Rui Wang",
+      "Tong Yu",
+      "Sungchul Kim",
+      "Doga Dogan",
+      "Junda Wu",
+      "Julian McAuley"
+    ],
+    "year": 2026,
+    "venue": "arXiv preprint",
+    "doi": null,
+    "arxiv": "2608.29063",
+    "verified_on": "2026-12-01",
+    "limitation": {
+      "en": "Feedback-driven bandit optimization relies on repeated query-evaluation loops; real-world deployment faces index-refresh latency, query cost budgets, and compliance boundaries on automated rewriting.",
+      "zh": "依赖多轮采样反馈迭代优化内容，真实业务落地需受限于搜索引擎索引刷新延迟、采样成本及自动改写的事实合规红线。"
+    }
+  },
+  {
+    "id": "lei-2026-intentgeo",
+    "track": "geo-intervention",
+    "status": "preprint",
+    "title": "IntentGEO: Intent-aware Generative Engine Optimization for Recommendation",
+    "authors": [
+      "Runlin Lei",
+      "Shiqi Zhang",
+      "Xiaokui Xiao",
+      "Zhewei Wei"
+    ],
+    "year": 2026,
+    "venue": "arXiv preprint",
+    "doi": null,
+    "arxiv": "2611.04225",
+    "verified_on": "2026-12-01",
+    "limitation": {
+      "en": "Optimizes recommendation visibility under structured intent distributions in experimental settings; cross-language stability and long-horizon model version updates remain untested.",
+      "zh": "在实验意图分布下测试推荐可见度干预，跨语种稳定性及底层大模型换版后的长期保持率尚未验证。"
+    }
+  },
+  {
+    "id": "horton-2023-homo-silicus",
+    "track": "market-simulation",
+    "status": "preprint",
+    "title": "Large Language Models as Simulated Economic Agents: What Can We Learn from Homo Silicus?",
+    "authors": [
+      "John J. Horton",
+      "Apostolos Filippas",
+      "Benjamin S. Manning"
+    ],
+    "year": 2023,
+    "venue": "arXiv preprint",
+    "doi": null,
+    "arxiv": "2301.07543",
+    "verified_on": "2026-12-01",
+    "limitation": {
+      "en": "Replicates classic stylized economic games (fairness, status-quo, minimum-wage scenarios) rather than novel proprietary product launches or multi-channel retail demand.",
+      "zh": "主要复现经典经济学 stylized 实验场景，未覆盖全新非标商品立项、复杂渠道定价及真实市场动态竞争。"
+    }
+  },
+  {
+    "id": "wang-2024-llm-market-research",
+    "track": "market-simulation",
+    "status": "preprint",
+    "title": "Large Language Models for Market Research: A Data-augmentation Approach",
+    "authors": [
+      "Mengxin Wang",
+      "Dennis J. Zhang",
+      "Heng Zhang"
+    ],
+    "year": 2024,
+    "venue": "arXiv preprint",
+    "doi": null,
+    "arxiv": "2412.19363",
+    "verified_on": "2026-12-01",
+    "limitation": {
+      "en": "Evaluates LLM data augmentation primarily in structured conjoint-analysis tasks; open-ended qualitative discovery and cross-cultural consumer segments require separate human validation.",
+      "zh": "重点在结构化联合分析（conjoint analysis）任务中评估大模型数据增强，开放式定性洞察与跨文化细分人群仍需独立真人核验。"
+    }
+  },
+  {
+    "id": "lu-2026-generative-augmented-inference",
+    "track": "market-simulation",
+    "status": "preprint",
+    "title": "Generative Augmented Inference of LLM-generated Data for Market Research: Theory and Empirical Evidence",
+    "authors": [
+      "Cheng Lu",
+      "Mengxin Wang",
+      "Dennis J. Zhang",
+      "Heng Zhang"
+    ],
+    "year": 2026,
+    "venue": "arXiv preprint",
+    "doi": null,
+    "arxiv": "2604.14575",
+    "verified_on": "2026-12-01",
+    "limitation": {
+      "en": "Requires an unbiased human reference subsample to de-bias LLM auxiliary estimates; zero-human-data forecasts cannot inherit the theoretical variance and bias guarantees.",
+      "zh": "去偏估计依赖无偏的真人校准子样本；在完全缺乏真人基准数据的零样本预测场景下不具备同等统计保证。"
+    }
+  },
+  {
+    "id": "netzer-2026-synthetic-marketing-research",
+    "track": "market-simulation",
+    "status": "preprint",
+    "title": "Synthetic Data in Marketing Research: How to Evaluate and When to Trust",
+    "authors": [
+      "Oded Netzer",
+      "Rajan Sambandam"
+    ],
+    "year": 2026,
+    "venue": "arXiv preprint",
+    "doi": null,
+    "arxiv": "2609.13995",
+    "verified_on": "2026-12-01",
+    "limitation": {
+      "en": "Framework and empirical boundaries draw primarily on Western survey-based marketing studies; applicability to high-context B2B procurement and emerging regional categories remains partially untested.",
+      "zh": "实证边界主要基于欧美调研型营销研究，在高语境 B2B 采购与新兴区域品类的外推边界仍需补充验证。"
+    }
+  },
+  {
+    "id": "argyle-2023-out-of-one-many",
+    "track": "synthetic-user-calibration",
+    "status": "peer-reviewed",
+    "title": "Out of One, Many: Using Language Models to Simulate Human Samples",
+    "authors": [
+      "Lisa P. Argyle",
+      "Ethan C. Busby",
+      "Nancy Fulda",
+      "Joshua Gubler",
+      "Christopher Rytting",
+      "David Wingate"
+    ],
+    "year": 2023,
+    "venue": "Political Analysis",
+    "doi": "10.1017/pan.2023.2",
+    "arxiv": "2209.06899",
+    "verified_on": "2026-12-01",
+    "limitation": {
+      "en": "Validated algorithmic fidelity on U.S. political-survey distributions (ANES) using GPT-3; does not guarantee calibration on non-U.S. populations, novel commercial products, or minority subgroup variance.",
+      "zh": "基于 GPT-3 与美国政治民调（ANES）验证分布一致性，不能直接外推至非美人群、全新商业产品或少数细分群体方差。"
+    }
+  },
+  {
+    "id": "park-2024-simulations-rich-self-reports",
+    "track": "synthetic-user-calibration",
+    "status": "preprint",
+    "title": "AI Simulations Grounded in Rich Self-Reports Increase Accuracy and Reduce Distortion",
+    "authors": [
+      "Joon Sung Park",
+      "Carolyn Q. Zou",
+      "Jonne Kamphorst",
+      "Niles Egan",
+      "Aaron Shaw",
+      "Benjamin Mako Hill",
+      "Carrie Cai",
+      "Meredith Ringel Morris",
+      "Percy Liang",
+      "Robb Willer",
+      "Michael S. Bernstein"
+    ],
+    "year": 2024,
+    "venue": "arXiv preprint",
+    "doi": null,
+    "arxiv": "2411.10109",
+    "verified_on": "2026-12-01",
+    "limitation": {
+      "en": "High individual replication accuracy relies on two-hour human voice interviews across 1,052 U.S. adults; demographic-only persona prompts without rich interview grounding exhibit substantially higher distortion.",
+      "zh": "高个体复现度建立在 1,052 名美国成年人的 2 小时深度语音访谈之上；若仅凭人口统计标签提示词模拟，失真度会显著升高。"
+    }
+  },
+  {
+    "id": "ku-2026-cross-survey-transfer",
+    "track": "synthetic-user-calibration",
+    "status": "preprint",
+    "title": "Silicon Sampling via Cross-Survey Transfer",
+    "authors": [
+      "Chan-Tung Ku",
+      "Chan Hsu",
+      "Pei-Cing Huang",
+      "Frank Cheng-shan Liu",
+      "I-Ling Cheng",
+      "Yihuang Kang"
+    ],
+    "year": 2026,
+    "venue": "arXiv preprint",
+    "doi": null,
+    "arxiv": "2607.03091",
+    "verified_on": "2026-12-01",
+    "limitation": {
+      "en": "Evaluates respondent-level transfer on structured social-survey items; performance degrades on culturally nuanced or novel behavioral questions without prior respondent anchors.",
+      "zh": "在结构化社会调查题项上检验个体级跨问卷迁移能力，对高文化语境或缺乏前置锚点的新行为题项预测精度会明显下降。"
+    }
+  },
+  {
+    "id": "kumagae-2026-match-answers-not-respondents",
+    "track": "synthetic-user-calibration",
+    "status": "preprint",
+    "title": "Silicon Samples Match the Answers but Not the Respondents",
+    "authors": [
+      "Yusuke Kumagae",
+      "Masahiro Kaneko"
+    ],
+    "year": 2026,
+    "venue": "arXiv preprint",
+    "doi": null,
+    "arxiv": "2610.30900",
+    "verified_on": "2026-12-01",
+    "limitation": {
+      "en": "Demonstrates respondent-level mismatch on benchmark survey datasets; does not yet test whether post-hoc interview conditioning or hybrid human-calibration estimators close the respondent-coherence gap.",
+      "zh": "在基准问卷数据集上揭示了“答案分布贴近但个体受访者不一致”的失真现象，尚未检验深度访谈锚定或混合真人校准能否弥补该缺口。"
+    }
+  }
+]
