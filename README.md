@@ -79,7 +79,7 @@ Fits or tests synthetic respondents against observed human choices, responses, o
 ## Verification Method & Offline CI
 
 - **Offline CI (`npm test`)**: Runs `node scripts/validate.mjs` to enforce strict keys, types, enums, DOI/arXiv formats, duplicate detection (slugs, normalized DOIs, versionless arXiv IDs, and normalized titles), and **zero byte drift** against generated `README.md`, `README.zh-CN.md`, and `data/papers.bib`.
-- **Live bibliographic check (`npm run verify-live`)**: Queries the official arXiv API and Crossref API to confirm every identifier resolves and that the recorded title matches the canonical title, retrying on rate limits. Authors, venue, and publication status are curated by hand and are not checked by this script.
+- **Live bibliographic check (`npm run verify-live`)**: Queries the official arXiv API and Crossref API to confirm every identifier resolves and that the recorded title and author list match the registry, retrying on rate limits. Venue and publication status are curated by hand and are not checked by this script.
 
 ## Contributing
 
@@ -87,9 +87,9 @@ To suggest a paper, open a Pull Request editing [`data/papers.json`](./data/pape
 
 ## Maintainer & Related Resources
 
-Maintained by [FANGXI](https://fangxi.tech/) (Shenzhen Fangxi Intelligent Technology Co., Ltd.), Shenzhen, China.
+Maintained by [FANGXI](https://fangxi.tech/) (Shenzhen Fangxi Intelligent Technology Co., Ltd.), Shenzhen, China. FANGXI builds **GoEO** (white-hat GEO measurement and optimization) and **Eupalo** (AI market simulation). The GEO measurement and intervention tracks inform GoEO; the market-simulation and synthetic-user-calibration tracks inform Eupalo.
 
-- [FANGXI Research](https://fangxi.tech/research/) · [geo-site-audit](https://github.com/fangxi-tech/geo-site-audit) · [Fangxi Daily (GEO × Market Insights)](https://fangxi.tech/news/)
+- [FANGXI Research](https://fangxi.tech/research/) · [geo-site-audit](https://github.com/fangxi-tech/geo-site-audit) · [geo-buyer-prompts](https://github.com/fangxi-tech/geo-buyer-prompts) · [Fangxi Daily (GEO × Market Insights)](https://fangxi.tech/news/)
 
 ## License
 

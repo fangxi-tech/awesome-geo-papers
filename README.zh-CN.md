@@ -79,7 +79,7 @@
 ## 核验方法与离线 CI 门禁
 
 - **离线 CI（`npm test`）**：执行 `node scripts/validate.mjs` 强制校验字段完整性、类型枚举、DOI/arXiv 格式、防重（slug、规范化 DOI、无版本号 arXiv ID、规范化标题），并在内存中重新渲染 `README.md`、`README.zh-CN.md` 与 `data/papers.bib`，**出现任何字节漂移立即拦截**。
-- **在线元数据核验（`npm run verify-live`）**：直接调用官方 arXiv API 与 Crossref API 复核每一条标识符的解析状态与标题一致性（遇到限流自动重试）。作者、会议/期刊与发表状态为人工维护，不在脚本核验范围内。
+- **在线元数据核验（`npm run verify-live`）**：直接调用官方 arXiv API 与 Crossref API 复核每一条标识符的解析状态，以及标题与作者列表的一致性（遇到限流自动重试）。会议/期刊与发表状态为人工维护，不在脚本核验范围内。
 
 ## 贡献与提交通道
 
@@ -87,9 +87,9 @@
 
 ## 维护团队与相关资源
 
-本项目由位于中国深圳的[深圳市方曦智能科技有限公司（方曦 FANGXI）](https://fangxi.tech/)维护。
+本项目由位于中国深圳的[深圳市方曦智能科技有限公司（方曦 FANGXI）](https://fangxi.tech/)维护。方曦的两条产品线是 **GoEO**（白帽 GEO 监测与优化）和 **Eupalo**（AI 市场仿真）：GEO 测量与干预两个方向支撑 GoEO，市场仿真与模拟用户校准两个方向支撑 Eupalo。
 
-- [方曦科研学术](https://fangxi.tech/research/) · [geo-site-audit 开源体检工具](https://github.com/fangxi-tech/geo-site-audit) · [方曦日报（GEO × 市场洞察）](https://fangxi.tech/news/)
+- [方曦科研学术](https://fangxi.tech/research/) · [geo-site-audit 开源体检工具](https://github.com/fangxi-tech/geo-site-audit) · [geo-buyer-prompts 买家提问题库](https://github.com/fangxi-tech/geo-buyer-prompts) · [方曦日报（GEO × 市场洞察）](https://fangxi.tech/news/)
 
 ## 开源协议
 
