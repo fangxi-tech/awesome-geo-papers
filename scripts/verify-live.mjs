@@ -1,8 +1,8 @@
 // Live bibliographic verifier querying official arXiv API and Crossref API.
 // Intended for manual runs (`npm run verify-live`) and weekly scheduled GitHub Actions.
 //
-// Scope: confirms that every arXiv ID / DOI resolves and that the recorded title matches the
-// canonical title. Authors, venue, and publication status are curated by hand and are NOT
+// Scope: confirms that every arXiv ID / DOI resolves and that the recorded title and author
+// list match the registry. Venue and publication status are curated by hand and are NOT
 // checked here.
 import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -22,6 +22,40 @@ export class IncompleteVerificationError extends Error {}
 
 function norm(s) {
   return String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+/** Fold case, diacritics, and punctuation so "José  Müller-Lüdenscheidt" equals "Jose Muller Ludenscheidt". */
+export function normalizeName(name) {
+  return String(name ?? '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+/**
+ * Compare the recorded author list with a registry's list, in order.
+ * - arXiv returns full display names: require the same names in the same order.
+ * - Crossref returns { given, family } and often abbreviates given names: require the same
+ *   number of authors and that each recorded name ends with the registry's family name.
+ * Returns null when they agree, otherwise a short description of the first difference.
+ */
+export function compareAuthors(recorded, live, { mode = 'full' } = {}) {
+  if (!Array.isArray(live) || live.length === 0) return 'registry returned no authors';
+  if (recorded.length !== live.length) return `${recorded.length} recorded vs ${live.length} in registry`;
+  for (let i = 0; i < recorded.length; i++) {
+    const mine = normalizeName(recorded[i]);
+    if (mode === 'family') {
+      const family = normalizeName(live[i]?.family ?? live[i]?.name ?? '');
+      if (!family || !(mine === family || mine.endsWith(` ${family}`))) {
+        return `author ${i + 1}: "${recorded[i]}" vs registry family name "${live[i]?.family ?? live[i]?.name ?? ''}"`;
+      }
+    } else if (mine !== normalizeName(live[i])) {
+      return `author ${i + 1}: "${recorded[i]}" vs "${live[i]}"`;
+    }
+  }
+  return null;
 }
 
 /**
@@ -100,7 +134,8 @@ async function verifyArxivIds(ids) {
     const e = m[1];
     const id = (/<id>([\s\S]*?)<\/id>/.exec(e)?.[1] || '').replace(/^https?:\/\/arxiv\.org\/abs\//, '').replace(/v\d+$/, '');
     const title = (/<title>([\s\S]*?)<\/title>/.exec(e)?.[1] || '').replace(/\s+/g, ' ').trim();
-    if (id && title) map.set(id, title);
+    const authors = [...e.matchAll(/<author>[\s\S]*?<name>([\s\S]*?)<\/name>/g)].map(a => a[1].replace(/\s+/g, ' ').trim());
+    if (id && title) map.set(id, { title, authors });
   }
   return map;
 }
@@ -115,7 +150,7 @@ async function verifyDoi(doi) {
   );
   if (!res.ok) return { ok: false, error: `Crossref HTTP ${res.status}` };
   const json = await res.json();
-  return { ok: true, title: json.message?.title?.[0] || '' };
+  return { ok: true, title: json.message?.title?.[0] || '', authors: json.message?.author || [] };
 }
 
 async function main() {
@@ -126,19 +161,27 @@ async function main() {
   const failures = [];
   for (const p of papers) {
     if (p.arxiv) {
-      const liveTitle = arxivMap.get(p.arxiv);
-      if (!liveTitle) {
+      const live = arxivMap.get(p.arxiv);
+      if (!live) {
         failures.push(`${p.id}: arXiv:${p.arxiv} not found in live API`);
-      } else if (norm(liveTitle) !== norm(p.title)) {
-        failures.push(`${p.id}: arXiv title mismatch ("${liveTitle}" vs "${p.title}")`);
+      } else {
+        if (norm(live.title) !== norm(p.title)) {
+          failures.push(`${p.id}: arXiv title mismatch ("${live.title}" vs "${p.title}")`);
+        }
+        const authorDiff = compareAuthors(p.authors, live.authors);
+        if (authorDiff) failures.push(`${p.id}: arXiv author mismatch (${authorDiff})`);
       }
     }
     if (p.doi) {
       const cr = await verifyDoi(p.doi);
       if (!cr.ok) {
         failures.push(`${p.id}: DOI ${p.doi} failed (${cr.error})`);
-      } else if (norm(cr.title) !== norm(p.title)) {
-        failures.push(`${p.id}: Crossref title mismatch ("${cr.title}" vs "${p.title}")`);
+      } else {
+        if (norm(cr.title) !== norm(p.title)) {
+          failures.push(`${p.id}: Crossref title mismatch ("${cr.title}" vs "${p.title}")`);
+        }
+        const authorDiff = compareAuthors(p.authors, cr.authors, { mode: 'family' });
+        if (authorDiff) failures.push(`${p.id}: Crossref author mismatch (${authorDiff})`);
       }
     }
   }
@@ -147,7 +190,7 @@ async function main() {
     console.error('Live verification failed:\n- ' + failures.join('\n- '));
     process.exit(1);
   }
-  console.log(`Live title verification passed: ${papers.length} papers (${arxivIds.length} arXiv IDs + ${papers.filter(p => p.doi).length} DOIs resolve and match recorded titles).`);
+  console.log(`Live verification passed: ${papers.length} papers (${arxivIds.length} arXiv IDs + ${papers.filter(p => p.doi).length} DOIs resolve; titles and author lists match).`);
 }
 
 // Compare as file URLs: a raw `file://${argv[1]}` never matches when the path contains spaces or

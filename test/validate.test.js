@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validatePapers, checkByteDrift } from '../scripts/validate.mjs';
-import { fetchWithRetry, retryDelayMs, IncompleteVerificationError } from '../scripts/verify-live.mjs';
+import { fetchWithRetry, retryDelayMs, IncompleteVerificationError, compareAuthors, normalizeName } from '../scripts/verify-live.mjs';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const sample = {
@@ -153,4 +153,26 @@ test('verify-live does not retry definitive answers and gives up after the attem
   assert.equal(retryDelayMs(9, null, 3_000), 60_000); // only our own backoff is capped
   assert.equal(retryDelayMs(1, '5', 3_000), 5_000);
   assert.equal(retryDelayMs(1, '300', 3_000), 300_000); // server value is never shortened
+});
+
+test('verify-live compares author lists in order, tolerant of case, diacritics, and punctuation', () => {
+  assert.equal(normalizeName('  José  Müller-Lüdenscheidt '), 'jose muller ludenscheidt');
+
+  // arXiv: full display names, same order.
+  const recorded = ['Nelson F. Liu', 'Tianyi Zhang', 'Percy Liang'];
+  assert.equal(compareAuthors(recorded, ['Nelson F. Liu', 'Tianyi Zhang', 'Percy Liang']), null);
+  assert.equal(compareAuthors(recorded, ['nelson f liu', 'TIANYI ZHANG', 'Percy  Liang']), null);
+  assert.match(compareAuthors(recorded, ['Nelson F. Liu', 'Percy Liang', 'Tianyi Zhang']), /author 2/);
+  assert.match(compareAuthors(recorded, ['Nelson F. Liu', 'Tianyi Zhang']), /3 recorded vs 2 in registry/);
+  assert.match(compareAuthors(recorded, ['Nelson F. Liu', 'Tianyi Zhang', 'Percy Lang']), /author 3/);
+  assert.match(compareAuthors(recorded, []), /no authors/);
+
+  // Crossref: { given, family }, given names may be abbreviated.
+  const crossref = [{ given: 'N. F.', family: 'Liu' }, { given: 'Tianyi', family: 'Zhang' }, { given: 'Percy', family: 'Liang' }];
+  assert.equal(compareAuthors(recorded, crossref, { mode: 'family' }), null);
+  assert.match(compareAuthors(recorded, [crossref[0], crossref[2], crossref[1]], { mode: 'family' }), /author 2/);
+  assert.match(compareAuthors(recorded, [crossref[0], crossref[1], { given: 'P.', family: 'Iang' }], { mode: 'family' }), /author 3/);
+  // A family name must match a whole trailing word, not a suffix of one.
+  assert.match(compareAuthors(['Xi Wang'], [{ given: 'X.', family: 'ang' }], { mode: 'family' }), /author 1/);
+  assert.equal(compareAuthors(['Maarten de Rijke'], [{ given: 'Maarten', family: 'de Rijke' }], { mode: 'family' }), null);
 });
