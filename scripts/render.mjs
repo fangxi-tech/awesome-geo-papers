@@ -126,7 +126,7 @@ ${trackSections}
 ## Verification Method & Offline CI
 
 - **Offline CI (\`npm test\`)**: Runs \`node scripts/validate.mjs\` to enforce strict keys, types, enums, DOI/arXiv formats, duplicate detection (slugs, normalized DOIs, versionless arXiv IDs, and normalized titles), and **zero byte drift** against generated \`README.md\`, \`README.zh-CN.md\`, and \`data/papers.bib\`.
-- **Live bibliographic check (\`npm run verify-live\`)**: Queries the official arXiv API and Crossref API to confirm every identifier resolves and matches canonical titles and publication status.
+- **Live bibliographic check (\`npm run verify-live\`)**: Queries the official arXiv API and Crossref API to confirm every identifier resolves and that the recorded title matches the canonical title, retrying on rate limits. Authors, venue, and publication status are curated by hand and are not checked by this script.
 
 ## Contributing
 
@@ -192,7 +192,7 @@ ${trackSections}
 ## 核验方法与离线 CI 门禁
 
 - **离线 CI（\`npm test\`）**：执行 \`node scripts/validate.mjs\` 强制校验字段完整性、类型枚举、DOI/arXiv 格式、防重（slug、规范化 DOI、无版本号 arXiv ID、规范化标题），并在内存中重新渲染 \`README.md\`、\`README.zh-CN.md\` 与 \`data/papers.bib\`，**出现任何字节漂移立即拦截**。
-- **在线元数据核验（\`npm run verify-live\`）**：直接调用官方 arXiv API 与 Crossref API 复核每一条标识符的解析状态与标题一致性。
+- **在线元数据核验（\`npm run verify-live\`）**：直接调用官方 arXiv API 与 Crossref API 复核每一条标识符的解析状态与标题一致性（遇到限流自动重试）。作者、会议/期刊与发表状态为人工维护，不在脚本核验范围内。
 
 ## 贡献与提交通道
 
