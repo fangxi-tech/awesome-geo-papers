@@ -1,7 +1,7 @@
 // Offline strict schema, deduplication, and byte-drift validator for awesome-geo-papers.
 import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { renderAll } from './render.mjs';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -164,7 +164,9 @@ export async function checkByteDrift(rootDir = ROOT) {
   return drift;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Compare as file URLs: a raw `file://${argv[1]}` never matches when the path contains spaces or
+// non-ASCII characters, which silently skipped this entry point.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const papers = JSON.parse(await readFile(join(ROOT, 'data', 'papers.json'), 'utf8'));
   const schemaErrors = validatePapers(papers);
   const driftErrors = schemaErrors.length ? [] : await checkByteDrift(ROOT);

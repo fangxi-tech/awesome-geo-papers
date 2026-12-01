@@ -79,7 +79,7 @@ Fits or tests synthetic respondents against observed human choices, responses, o
 ## Verification Method & Offline CI
 
 - **Offline CI (`npm test`)**: Runs `node scripts/validate.mjs` to enforce strict keys, types, enums, DOI/arXiv formats, duplicate detection (slugs, normalized DOIs, versionless arXiv IDs, and normalized titles), and **zero byte drift** against generated `README.md`, `README.zh-CN.md`, and `data/papers.bib`.
-- **Live bibliographic check (`npm run verify-live`)**: Queries the official arXiv API and Crossref API to confirm every identifier resolves and matches canonical titles and publication status.
+- **Live bibliographic check (`npm run verify-live`)**: Queries the official arXiv API and Crossref API to confirm every identifier resolves and that the recorded title matches the canonical title, retrying on rate limits. Authors, venue, and publication status are curated by hand and are not checked by this script.
 
 ## Contributing
 
