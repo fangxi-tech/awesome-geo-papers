@@ -20,18 +20,46 @@ const DEFAULT_MAX_RETRY_AFTER_MS = 120_000; // longest server-requested wait we 
 /** The registries could not be consulted, so no verdict about the records is possible. */
 export class IncompleteVerificationError extends Error {}
 
-function norm(s) {
-  return String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-}
 
-/** Fold case, diacritics, and punctuation so "José  Müller-Lüdenscheidt" equals "Jose Muller Ludenscheidt". */
+/**
+ * Fold case, diacritics, and punctuation so "José  Müller-Lüdenscheidt" equals
+ * "Jose Muller Ludenscheidt". Letters and digits of every script are kept, so "王伟" and
+ * "李明" stay distinct.
+ */
 export function normalizeName(name) {
   return String(name ?? '')
     .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\p{M}+/gu, '')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
+}
+
+/** Decode the XML entities and numeric character references used in Atom feed text. */
+export function decodeXmlText(text) {
+  const named = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+  return String(text ?? '').replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (match, code) => {
+    const lower = code.toLowerCase();
+    if (lower.startsWith('#')) {
+      const cp = lower.startsWith('#x') ? parseInt(lower.slice(2), 16) : parseInt(lower.slice(1), 10);
+      return Number.isInteger(cp) && cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : match;
+    }
+    return named[lower];
+  });
+}
+
+/** Parse an arXiv Atom feed into versionless id -> { title, authors }, with entities decoded. */
+export function parseArxivFeed(xml) {
+  const map = new Map();
+  const clean = raw => decodeXmlText(raw).replace(/\s+/g, ' ').trim();
+  for (const m of String(xml ?? '').matchAll(/<entry>([\s\S]*?)<\/entry>/g)) {
+    const e = m[1];
+    const id = (/<id>([\s\S]*?)<\/id>/.exec(e)?.[1] || '').trim().replace(/^https?:\/\/arxiv\.org\/abs\//, '').replace(/v\d+$/, '');
+    const title = clean(/<title>([\s\S]*?)<\/title>/.exec(e)?.[1] || '');
+    const authors = [...e.matchAll(/<author>[\s\S]*?<name>([\s\S]*?)<\/name>/g)].map(a => clean(a[1]));
+    if (id && title) map.set(id, { title, authors });
+  }
+  return map;
 }
 
 /**
@@ -128,16 +156,7 @@ async function verifyArxivIds(ids) {
   const url = `https://export.arxiv.org/api/query?id_list=${ids.join(',')}&max_results=${ids.length + 10}`;
   const res = await fetchWithRetry(url, { headers: { 'user-agent': USER_AGENT } }, { onRetry: logRetry });
   if (!res.ok) throw new IncompleteVerificationError(`arXiv API HTTP ${res.status}`);
-  const xml = await res.text();
-  const map = new Map();
-  for (const m of xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)) {
-    const e = m[1];
-    const id = (/<id>([\s\S]*?)<\/id>/.exec(e)?.[1] || '').replace(/^https?:\/\/arxiv\.org\/abs\//, '').replace(/v\d+$/, '');
-    const title = (/<title>([\s\S]*?)<\/title>/.exec(e)?.[1] || '').replace(/\s+/g, ' ').trim();
-    const authors = [...e.matchAll(/<author>[\s\S]*?<name>([\s\S]*?)<\/name>/g)].map(a => a[1].replace(/\s+/g, ' ').trim());
-    if (id && title) map.set(id, { title, authors });
-  }
-  return map;
+  return parseArxivFeed(await res.text());
 }
 
 async function verifyDoi(doi) {
@@ -165,7 +184,7 @@ async function main() {
       if (!live) {
         failures.push(`${p.id}: arXiv:${p.arxiv} not found in live API`);
       } else {
-        if (norm(live.title) !== norm(p.title)) {
+        if (normalizeName(live.title) !== normalizeName(p.title)) {
           failures.push(`${p.id}: arXiv title mismatch ("${live.title}" vs "${p.title}")`);
         }
         const authorDiff = compareAuthors(p.authors, live.authors);
@@ -177,7 +196,7 @@ async function main() {
       if (!cr.ok) {
         failures.push(`${p.id}: DOI ${p.doi} failed (${cr.error})`);
       } else {
-        if (norm(cr.title) !== norm(p.title)) {
+        if (normalizeName(cr.title) !== normalizeName(p.title)) {
           failures.push(`${p.id}: Crossref title mismatch ("${cr.title}" vs "${p.title}")`);
         }
         const authorDiff = compareAuthors(p.authors, cr.authors, { mode: 'family' });

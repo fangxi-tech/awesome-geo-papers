@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validatePapers, checkByteDrift } from '../scripts/validate.mjs';
-import { fetchWithRetry, retryDelayMs, IncompleteVerificationError, compareAuthors, normalizeName } from '../scripts/verify-live.mjs';
+import { fetchWithRetry, retryDelayMs, IncompleteVerificationError, compareAuthors, normalizeName, parseArxivFeed, decodeXmlText } from '../scripts/verify-live.mjs';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const sample = {
@@ -175,4 +175,31 @@ test('verify-live compares author lists in order, tolerant of case, diacritics, 
   // A family name must match a whole trailing word, not a suffix of one.
   assert.match(compareAuthors(['Xi Wang'], [{ given: 'X.', family: 'ang' }], { mode: 'family' }), /author 1/);
   assert.equal(compareAuthors(['Maarten de Rijke'], [{ given: 'Maarten', family: 'de Rijke' }], { mode: 'family' }), null);
+});
+
+test('verify-live keeps non-Latin names distinct and decodes XML-escaped feed text', () => {
+  // Names in other scripts must not collapse to an empty string.
+  assert.equal(normalizeName('王伟'), '王伟');
+  assert.match(compareAuthors(['王伟', '李明'], ['李明', '王伟']), /author 1/);
+  assert.equal(compareAuthors(['王伟', '李明'], ['王伟', '李明']), null);
+  assert.match(compareAuthors(['Иван Петров'], ['Пётр Иванов']), /author 1/);
+
+  assert.equal(decodeXmlText('ATLAS &amp; CMS &#x4e2d;&#25991; &lt;x&gt; &quot;q&quot; &unknown;'), 'ATLAS & CMS 中文 <x> "q" &unknown;');
+
+  const feed = `<feed>
+    <entry>
+      <id>http://arxiv.org/abs/2601.00001v3</id>
+      <title>Search &amp; Retrieval:
+        a &lt;Benchmark&gt;</title>
+      <author><name>ATLAS &amp; CMS Collaborations</name></author>
+      <author><name>Jos&#233; Garc&#xed;a</name></author>
+    </entry>
+  </feed>`;
+  const parsed = parseArxivFeed(feed);
+  assert.deepEqual([...parsed.keys()], ['2601.00001']);
+  const entry = parsed.get('2601.00001');
+  assert.equal(entry.title, 'Search & Retrieval: a <Benchmark>');
+  assert.deepEqual(entry.authors, ['ATLAS & CMS Collaborations', 'José García']);
+  assert.equal(compareAuthors(['ATLAS & CMS Collaborations', 'Jose Garcia'], entry.authors), null);
+  assert.equal(normalizeName('Search & Retrieval: a <Benchmark>'), normalizeName(entry.title));
 });
