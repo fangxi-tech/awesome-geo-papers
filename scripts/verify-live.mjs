@@ -14,33 +14,43 @@ const USER_AGENT = 'awesome-geo-papers/1.0 (https://github.com/fangxi-tech/aweso
 const RETRYABLE_STATUS = new Set([408, 425, 429, 500, 502, 503, 504]);
 const DEFAULT_MAX_ATTEMPTS = 5;
 const DEFAULT_BASE_DELAY_MS = 3_000; // arXiv asks API clients to pause ~3 s between requests
-const MAX_DELAY_MS = 60_000;
+const MAX_BACKOFF_MS = 60_000; // ceiling for our own exponential backoff
+const DEFAULT_MAX_RETRY_AFTER_MS = 120_000; // longest server-requested wait we will sit through
+
+/** The registries could not be consulted, so no verdict about the records is possible. */
+export class IncompleteVerificationError extends Error {}
 
 function norm(s) {
   return String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
-/** Delay before the next attempt: honor `Retry-After` (seconds or HTTP date), else exponential backoff. */
+/**
+ * Delay before the next attempt. A server-provided `Retry-After` (seconds or HTTP date) is
+ * returned as-is, never shortened; only our own exponential backoff is capped.
+ */
 export function retryDelayMs(attempt, retryAfterHeader, baseDelayMs = DEFAULT_BASE_DELAY_MS, now = Date.now()) {
   const raw = String(retryAfterHeader ?? '').trim();
   if (raw) {
     const seconds = Number(raw);
-    if (Number.isFinite(seconds) && seconds >= 0) return Math.min(seconds * 1000, MAX_DELAY_MS);
+    if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1000;
     const dateMs = Date.parse(raw);
-    if (Number.isFinite(dateMs)) return Math.min(Math.max(dateMs - now, 0), MAX_DELAY_MS);
+    if (Number.isFinite(dateMs)) return Math.max(dateMs - now, 0);
   }
-  return Math.min(baseDelayMs * 2 ** (attempt - 1), MAX_DELAY_MS);
+  return Math.min(baseDelayMs * 2 ** (attempt - 1), MAX_BACKOFF_MS);
 }
 
 /**
  * fetch() with bounded retries for rate limits (429), transient 5xx, and network/timeouts.
- * A non-retryable status (e.g. 404 for an unknown DOI) is returned to the caller untouched.
+ * A definitive status (e.g. 404 for an unknown DOI) is returned to the caller untouched.
+ * If the transient condition outlasts the attempt budget, or the server asks for a longer
+ * wait than `maxRetryAfterMs`, it throws IncompleteVerificationError instead of retrying early.
  */
 export async function fetchWithRetry(url, init = {}, options = {}) {
   const {
     maxAttempts = DEFAULT_MAX_ATTEMPTS,
     baseDelayMs = DEFAULT_BASE_DELAY_MS,
     timeoutMs = 20_000,
+    maxRetryAfterMs = DEFAULT_MAX_RETRY_AFTER_MS,
     fetchImpl = fetch,
     sleep = ms => new Promise(resolve => setTimeout(resolve, ms)),
     onRetry = () => {},
@@ -59,13 +69,20 @@ export async function fetchWithRetry(url, init = {}, options = {}) {
       await sleep(delay);
       continue;
     }
-    if (!RETRYABLE_STATUS.has(res.status) || attempt === maxAttempts) return res;
+    if (!RETRYABLE_STATUS.has(res.status)) return res;
+    const host = new URL(url).host;
+    if (attempt === maxAttempts) {
+      throw new IncompleteVerificationError(`${host} still responded HTTP ${res.status} after ${maxAttempts} attempts`);
+    }
     const delay = retryDelayMs(attempt, res.headers?.get?.('retry-after'), baseDelayMs);
+    if (delay > maxRetryAfterMs) {
+      throw new IncompleteVerificationError(`${host} responded HTTP ${res.status} and asked to wait ${Math.ceil(delay / 1000)} s, beyond the ${Math.round(maxRetryAfterMs / 1000)} s budget`);
+    }
     onRetry({ url, attempt, delay, reason: `HTTP ${res.status}` });
     await res.arrayBuffer?.().catch(() => {});
     await sleep(delay);
   }
-  throw new Error(`Request failed after ${maxAttempts} attempts: ${lastError?.message || lastError}`);
+  throw new IncompleteVerificationError(`Request failed after ${maxAttempts} attempts: ${lastError?.message || lastError}`);
 }
 
 const logRetry = ({ url, attempt, delay, reason }) => {
@@ -76,7 +93,7 @@ async function verifyArxivIds(ids) {
   if (!ids.length) return new Map();
   const url = `https://export.arxiv.org/api/query?id_list=${ids.join(',')}&max_results=${ids.length + 10}`;
   const res = await fetchWithRetry(url, { headers: { 'user-agent': USER_AGENT } }, { onRetry: logRetry });
-  if (!res.ok) throw new Error(`arXiv API HTTP ${res.status}`);
+  if (!res.ok) throw new IncompleteVerificationError(`arXiv API HTTP ${res.status}`);
   const xml = await res.text();
   const map = new Map();
   for (const m of xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)) {
@@ -89,16 +106,13 @@ async function verifyArxivIds(ids) {
 }
 
 async function verifyDoi(doi) {
-  let res;
-  try {
-    res = await fetchWithRetry(
-      `https://api.crossref.org/works/${encodeURIComponent(doi)}`,
-      { headers: { 'user-agent': USER_AGENT } },
-      { timeoutMs: 15_000, onRetry: logRetry },
-    );
-  } catch (err) {
-    return { ok: false, error: err.message };
-  }
+  // Outages and exhausted rate limits throw IncompleteVerificationError and reach the top-level
+  // handler (exit 2). Only a definitive answer such as 404 is a record failure (exit 1).
+  const res = await fetchWithRetry(
+    `https://api.crossref.org/works/${encodeURIComponent(doi)}`,
+    { headers: { 'user-agent': USER_AGENT } },
+    { timeoutMs: 15_000, onRetry: logRetry },
+  );
   if (!res.ok) return { ok: false, error: `Crossref HTTP ${res.status}` };
   const json = await res.json();
   return { ok: true, title: json.message?.title?.[0] || '' };

@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validatePapers, checkByteDrift } from '../scripts/validate.mjs';
-import { fetchWithRetry, retryDelayMs } from '../scripts/verify-live.mjs';
+import { fetchWithRetry, retryDelayMs, IncompleteVerificationError } from '../scripts/verify-live.mjs';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const sample = {
@@ -106,26 +106,51 @@ test('verify-live does not retry definitive answers and gives up after the attem
   assert.equal(notFound.status, 404);
   assert.equal(calls, 1);
 
+  // Exhausted rate limits and outages are "verification incomplete", never a record failure.
   let limited = 0;
-  const stillLimited = await fetchWithRetry('https://export.arxiv.org/api/query', {}, {
-    fetchImpl: async () => { limited += 1; return fakeResponse(429); },
-    sleep: async () => {},
-    maxAttempts: 3,
-  });
-  assert.equal(stillLimited.status, 429);
+  await assert.rejects(
+    fetchWithRetry('https://export.arxiv.org/api/query', {}, {
+      fetchImpl: async () => { limited += 1; return fakeResponse(429); },
+      sleep: async () => {},
+      maxAttempts: 3,
+    }),
+    err => err instanceof IncompleteVerificationError && /still responded HTTP 429 after 3 attempts/.test(err.message),
+  );
   assert.equal(limited, 3);
 
   await assert.rejects(
-    fetchWithRetry('https://export.arxiv.org/api/query', {}, {
+    fetchWithRetry('https://api.crossref.org/works/x', {}, {
       fetchImpl: async () => { throw new Error('ENOTFOUND'); },
       sleep: async () => {},
       maxAttempts: 2,
     }),
-    /failed after 2 attempts: ENOTFOUND/,
+    err => err instanceof IncompleteVerificationError && /failed after 2 attempts: ENOTFOUND/.test(err.message),
   );
+
+  // A server-requested cooldown is honored in full; one beyond the budget stops the run
+  // instead of retrying early.
+  const waits = [];
+  let longCalls = 0;
+  const afterCooldown = await fetchWithRetry('https://export.arxiv.org/api/query', {}, {
+    fetchImpl: async () => (longCalls++ === 0 ? fakeResponse(429, { 'retry-after': '90' }) : fakeResponse(200)),
+    sleep: async ms => { waits.push(ms); },
+  });
+  assert.equal(afterCooldown.status, 200);
+  assert.deepEqual(waits, [90_000]);
+
+  let overBudgetCalls = 0;
+  await assert.rejects(
+    fetchWithRetry('https://export.arxiv.org/api/query', {}, {
+      fetchImpl: async () => { overBudgetCalls += 1; return fakeResponse(429, { 'retry-after': '300' }); },
+      sleep: async () => { throw new Error('must not sleep past the budget'); },
+    }),
+    err => err instanceof IncompleteVerificationError && /asked to wait 300 s/.test(err.message),
+  );
+  assert.equal(overBudgetCalls, 1);
 
   assert.equal(retryDelayMs(1, null, 3_000), 3_000);
   assert.equal(retryDelayMs(3, null, 3_000), 12_000);
+  assert.equal(retryDelayMs(9, null, 3_000), 60_000); // only our own backoff is capped
   assert.equal(retryDelayMs(1, '5', 3_000), 5_000);
-  assert.equal(retryDelayMs(9, null, 3_000), 60_000); // capped
+  assert.equal(retryDelayMs(1, '300', 3_000), 300_000); // server value is never shortened
 });
